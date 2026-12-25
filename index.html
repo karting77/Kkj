@@ -6567,6 +6567,7 @@ async function server(action,fields={}){
 }
 const OWNER_ID='596648',COOWNER_ID='454914';
 function nick(el,p){
+ if([OWNER_ID,COOWNER_ID].includes(String(p.id)))p={...p,tag:'rgb'};
  el.dataset.tag=p.tag||'';
  if(p.tag&&el.className!=='playerNameTag'&&!nameTags.includes(el)){
   const span=document.createElement('span');span.className='handle37';span.textContent=p.name;el.replaceChildren(span)
@@ -6574,7 +6575,7 @@ function nick(el,p){
  if(['goat','pro','rgb'].includes(p.tag)){const tag=document.createElement('sup');tag.className='goatTag';tag.textContent=p.tag==='rgb'?(String(p.id)===COOWNER_ID?'CO-OWNER':'OWNER'):p.tag.toUpperCase();el.append(tag)}
 }
 function updateProfile(snapshot){
- profile=snapshot.me;privilege=snapshot.role||'';
+ profile=snapshot.me;privilege=snapshot.role==='owner'?(String(profile.id)===COOWNER_ID?'coowner':'owner'):snapshot.role||'';
  $('adminOpen').hidden=!privilege||!lobby.visible;
  if(!privilege){bomb=false;if($('account').open&&!$('manage').hidden)$('account').close()}
  nick($('nickLabel'),profile);$('idLabel').textContent=profile.id?'ID '+profile.id:'Modo solo';
@@ -6608,7 +6609,8 @@ function initAccount(){
    b.disabled=!p||b.dataset.apply==='rgb'&&privilege!=='owner'&&!(privilege&&String(profile.id)===COOWNER_ID);
    b.setAttribute('aria-pressed',String(!!p&&p.tag===b.dataset.apply))
   });
-  $('banBtn').disabled=!p||String(p.id)===OWNER_ID;
+  $('banBtn').disabled=!p||String(p.id)===OWNER_ID||p.id===profile.id||(String(p.id)===COOWNER_ID&&String(profile.id)!==OWNER_ID);
+  $('rainbow').querySelector('sup').textContent=String(p?.id)===COOWNER_ID?'CO-OWNER':'OWNER';
   $('grant').hidden=privilege!=='owner'||String(profile.id)!==OWNER_ID||!p||p.id!==vega&&p.name.toLowerCase()!=='vega';
   $('grant').textContent=p?.id===vega?'Remover acesso de Vega':'Liberar Vega · ID '+(p?.id||'');
   for(const b of $('allPlayers').children)b.setAttribute('aria-pressed',String(b.dataset.id===p?.id))
@@ -6636,7 +6638,7 @@ function initAccount(){
    const result=await server(action,{query:'',...fields});updateProfile(result);
    if(result.list&&privilege&&dialog.open){
     page('manage');listing=result.list;vega=result.vega||'';$('whoAdmin').textContent=(String(profile.id)===COOWNER_ID?'Co-dono':privilege==='owner'?'Dono':'Vega')+' · ID '+profile.id;
-    $('logout').hidden=privilege!=='owner';
+    $('logout').hidden=true;
     list();if(action==='tag')status.textContent='Tag salva.';if(action==='grant')status.textContent=vega?'Acesso liberado para o ID '+vega:'Acesso removido.'
    }else dialog.close()
   }catch(e){status.textContent=e.message}
@@ -6646,7 +6648,8 @@ function initAccount(){
  $('profile').onclick=()=>{page('nickForm');$('nick').value=profile.name;$('nick').focus();$('nick').select()};
  $('accountClose').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{$('ownerKey').value='';$('keyFile').value='';status.textContent='';clearControls()});
- $('recover').onclick=()=>page('accessForm');
+ $('recover').hidden=true;
+ $('recover').onclick=()=>{if(privilege){page('manage');task('list')}};
  $('nickForm').onsubmit=e=>{e.preventDefault();task('rename',{name:$('nick').value})};
  $('accessForm').onsubmit=e=>{e.preventDefault();const key=$('ownerKey').value.trim();$('ownerKey').value='';$('lookup').value='';task('login',{key})};
  $('fileBtn').onclick=()=>$('keyFile').click();
@@ -6661,7 +6664,7 @@ function initAccount(){
  for(const b of document.querySelectorAll('[data-apply]'))b.onclick=()=>{if(selected)task('tag',{id:selected.id,tag:b.dataset.apply})};
  $('grant').onclick=()=>{if(selected&&privilege==='owner')task('grant',{id:selected.id===vega?'':selected.id})};
  $('logout').onclick=()=>task('logout');
- $('banBtn').onclick=()=>{if(selected&&confirm('Banir '+selected.name+'? A conta será apagada.'))task('ban',{id:selected.id})};
+ $('banBtn').onclick=()=>{if(selected&&String(selected.id)!==OWNER_ID&&confirm('Banir '+selected.name+'? A conta será apagada.'))task('ban',{id:selected.id})};
  document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#jump,#sound,#punch'))sound(7,.42)},true);
  $('scope').textContent='Seu perfil fica vinculado a este navegador.';
  updateProfile({me:profile});
